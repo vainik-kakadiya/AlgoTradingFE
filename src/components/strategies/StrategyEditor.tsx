@@ -34,7 +34,7 @@ interface Props {
 }
 
 function Grid({ children }: { children: ReactNode }) {
-  return <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 1.5, mb: 2 }}>{children}</Box>;
+  return <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))', gap: 1.5, mb: 2 }}>{children}</Box>;
 }
 
 function Heading({ children }: { children: ReactNode }) {
@@ -140,7 +140,7 @@ export default function StrategyEditor({ initial, strategyId, saveLabel, saving,
 
   return (
     <Box>
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 2 }}>
         <Tab label="Form" />
         <Tab label="JSON" />
       </Tabs>

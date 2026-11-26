@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Button, MenuItem, Stack, TextField } from '@mui/material';
+import { Box, Button, MenuItem, TextField } from '@mui/material';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api } from '../services/api';
-import { ErrorAlert, Loading, PageHeader, Section } from '../components/common/Layout';
+import { ErrorAlert, FilterBar, Loading, PageHeader, Section } from '../components/common/Layout';
 import { EventsTable } from '../components/common/RecordTables';
+import { CONTROLS_BELOW, useFillHeight } from '../hooks/useFillHeight';
 
 const COMPONENTS = ['', 'paper_trading', 'market_data', 'backtest', 'strategies', 'instruments', 'kite', 'system'];
 
@@ -21,11 +22,13 @@ export default function LogsPage() {
     refetchInterval: 5000,
   });
   const rows = events.data?.pages.flat() ?? [];
+  const table = useFillHeight(events.hasNextPage ? CONTROLS_BELOW : 0, [events.isPending]);
   return (
     <>
       <PageHeader title="System Logs" subtitle="Signals, risk blocks, data gaps, reconnects, order rejections, session changes and errors, as recorded by the backend." />
       <Section>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
+        <Box sx={{ mb: 2 }}>
+          <FilterBar active={[severity, component, eventType, sessionId].filter(Boolean).length}>
           <TextField size="small" select label="Min severity" value={severity} onChange={(e) => setSeverity(e.target.value)} sx={{ minWidth: 150 }}>
             <MenuItem value="">All</MenuItem>
             {['INFO', 'WARNING', 'ERROR', 'CRITICAL'].map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
@@ -35,10 +38,15 @@ export default function LogsPage() {
           </TextField>
           <TextField size="small" label="Event type" placeholder="e.g. RISK_BLOCK" value={eventType} onChange={(e) => setEventType(e.target.value.toUpperCase())} />
           <TextField size="small" label="Paper session ID" value={sessionId} onChange={(e) => setSessionId(e.target.value.replace(/\D/g, ''))} sx={{ width: 150 }} />
-        </Stack>
-        {events.isPending ? <Loading /> : events.isError ? <ErrorAlert error={events.error} /> : <EventsTable events={rows} />}
+          </FilterBar>
+        </Box>
+        <Box ref={table.ref}>
+          {events.isPending ? <Loading /> : events.isError ? <ErrorAlert error={events.error} /> : <EventsTable events={rows} maxHeight={table.height} />}
+        </Box>
         {events.hasNextPage && (
-          <Button sx={{ mt: 1 }} onClick={() => events.fetchNextPage()} disabled={events.isFetchingNextPage}>Load older events</Button>
+          <Button variant="outlined" sx={{ mt: 1.5, width: { xs: '100%', sm: 'auto' } }} onClick={() => events.fetchNextPage()} disabled={events.isFetchingNextPage}>
+            Load older events
+          </Button>
         )}
       </Section>
     </>

@@ -68,10 +68,10 @@ export default function StrategyDetailPage() {
                   rowKey={(v) => v.id}
                   onRowClick={(v) => setSelectedId(v.id)}
                   columns={[
-                    { key: 'v', label: 'Version', render: (v) => <Chip size="small" label={`v${v.version_number}`} color={v.id === selected?.id ? 'primary' : 'default'} /> },
+                    { key: 'v', label: 'Version', mobile: 'title', render: (v) => <Chip size="small" label={`v${v.version_number}`} color={v.id === selected?.id ? 'primary' : 'default'} /> },
                     { key: 'created', label: 'Created (IST)', render: (v) => dateTime(v.created_at) },
                     { key: 'hash', label: 'Fingerprint', render: (v) => <code>{v.config_hash.slice(0, 12)}</code> },
-                    { key: 'notes', label: 'Notes', render: (v) => v.notes ?? '—' },
+                    { key: 'notes', label: 'Notes', mobile: 'full', render: (v) => v.notes ?? '—' },
                     {
                       key: 'actions',
                       label: '',
@@ -89,7 +89,7 @@ export default function StrategyDetailPage() {
           </Section>
 
           {selected && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', xl: '3fr 2fr' }, gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', xl: 'minmax(0, 3fr) minmax(0, 2fr)' }, gap: 2 }}>
               <Section title={`Edit (creates a new version from v${selected.version_number})`}>
                 {saveError && <ValidationPanel result={saveError} />}
                 {saveVersion.isError && !saveError && !(saveVersion.error instanceof ApiError && saveVersion.error.code === 'UNCHANGED_CONFIG') && (

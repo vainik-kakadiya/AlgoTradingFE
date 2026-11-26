@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { Button, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Button, MenuItem, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../services/api';
-import { PageHeader, Pnl, QueryView, Section } from '../components/common/Layout';
+import { millis } from '../utils/format';
+import { FilterBar, PageHeader, Pnl, QueryView, Section } from '../components/common/Layout';
 import TradesTable from '../components/trades/TradesTable';
+import { CONTROLS_BELOW, useFillHeight } from '../hooks/useFillHeight';
+
+const PAGE_SIZE = 50;
 
 const EXIT_REASONS = ['STOP_LOSS', 'TAKE_PROFIT', 'SESSION_END', 'TIME_EXIT', 'EXIT_RULE', 'SESSION_STOPPED', 'DAILY_LOSS_LIMIT', 'RISK_EXIT', 'END_OF_DATA'];
 
@@ -25,6 +29,8 @@ export default function TradesPage() {
     symbol: f.symbol || undefined,
   };
   const trades = useQuery({ queryKey: ['trades', params], queryFn: () => api.trades(params), placeholderData: keepPreviousData });
+  // The table scrolls inside itself (header pinned) instead of the page; leave room for pagination past 50 trades.
+  const table = useFillHeight((trades.data?.length ?? 0) > PAGE_SIZE ? CONTROLS_BELOW : 0, [trades.isPending]);
 
   return (
     <>
@@ -34,11 +40,16 @@ export default function TradesPage() {
         actions={<Button startIcon={<DownloadIcon />} href={api.tradesCsvUrl(params)}>Export CSV</Button>}
       />
       <Section>
-        <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} sx={{ mb: 2 }} useFlexGap flexWrap="wrap">
-          <ToggleButtonGroup size="small" exclusive value={scope} onChange={(_, v) => v && setScope(v)}>
-            <ToggleButton value="paper">Paper trading</ToggleButton>
-            <ToggleButton value="backtest">Backtests</ToggleButton>
-          </ToggleButtonGroup>
+        <Box sx={{ mb: 2 }}>
+          <FilterBar
+            active={Object.values(f).filter(Boolean).length}
+            leading={
+              <ToggleButtonGroup size="small" exclusive value={scope} onChange={(_, v) => v && setScope(v)}>
+                <ToggleButton value="paper">Paper trading</ToggleButton>
+                <ToggleButton value="backtest">Backtests</ToggleButton>
+              </ToggleButtonGroup>
+            }
+          >
           <TextField size="small" select label="Strategy" value={f.strategy_id} onChange={(e) => set('strategy_id', e.target.value)} sx={{ minWidth: 200 }}>
             <MenuItem value="">All</MenuItem>
             {(strategies.data ?? []).map((s) => <MenuItem key={s.id} value={String(s.id)}>{s.name}</MenuItem>)}
@@ -57,14 +68,23 @@ export default function TradesPage() {
             {EXIT_REASONS.map((r) => <MenuItem key={r} value={r}>{r.replace(/_/g, ' ')}</MenuItem>)}
           </TextField>
           <TextField size="small" label="Contract" value={f.symbol} onChange={(e) => set('symbol', e.target.value)} />
-        </Stack>
+          </FilterBar>
+        </Box>
         <QueryView query={trades}>
           {(rows) => (
             <>
               <Typography variant="body2" sx={{ mb: 1 }}>
                 {rows.length} trade(s) · net <Pnl value={rows.reduce((a, t) => a + t.net_pnl, 0)} bold />
               </Typography>
-              <TradesTable trades={rows} showStrategy />
+              {/* Newest first: latest exit at the top (ties: newest trade first). */}
+              <Box ref={table.ref}>
+                <TradesTable
+                  trades={[...rows].sort((a, b) => millis(b.exit_ts) - millis(a.exit_ts) || b.id - a.id)}
+                  showStrategy
+                  maxHeight={table.height}
+                  pageSize={PAGE_SIZE}
+                />
+              </Box>
             </>
           )}
         </QueryView>

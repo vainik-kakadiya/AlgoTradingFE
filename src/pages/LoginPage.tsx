@@ -141,7 +141,7 @@ export default function LoginPage() {
 
         <Stack direction="row" spacing={1} alignItems="center" justifyContent="center" sx={{ mt: 3, color: 'text.secondary' }}>
           <ShieldIcon sx={{ fontSize: 16 }} />
-          <Typography variant="caption">Private dashboard · paper trading only, no real orders</Typography>
+          <Typography variant="caption">Private trading dashboard</Typography>
         </Stack>
       </Card>
     </Box>

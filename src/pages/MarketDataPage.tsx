@@ -20,7 +20,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/api';
 import type { Dataset, FeedStatus, QuoteStatus } from '../types/api';
 import { dateTime, humanize, number } from '../utils/format';
-import { JsonBlock, PageHeader, QueryView, Section, StatCard, StatGrid } from '../components/common/Layout';
+import { FieldRow, JsonBlock, PageHeader, QueryView, Section, StatCard, StatGrid, useNarrow } from '../components/common/Layout';
 import DataTable from '../components/common/DataTable';
 import { StatusChip } from '../components/common/StatusChips';
 import CandleChart from '../components/charts/CandleChart';
@@ -72,28 +72,32 @@ function FeedPanel({ feed }: { feed: FeedStatus }) {
         <StatCard label="Max processing latency" value={`${number(feed.max_batch_latency_ms)} ms`} />
       </StatGrid>
       {feed.source === 'REPLAY' && feed.replay_progress != null && <LinearProgress variant="determinate" value={feed.replay_progress * 100} sx={{ mb: 2 }} />}
-      <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} sx={{ mb: 2 }}>
-        <Box sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'auto minmax(0, 1fr) auto' }, gap: { xs: 1.5, lg: 2 }, mb: 2 }}>
+        <Box sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
           <Typography variant="subtitle2" gutterBottom>Zerodha live feed</Typography>
-          <Button variant="contained" disabled={!kite.data?.authenticated || startKite.isPending} onClick={() => startKite.mutate()}>Start Kite feed</Button>
+          <Button variant="contained" disabled={!kite.data?.authenticated || startKite.isPending} onClick={() => startKite.mutate()} sx={{ width: { xs: '100%', lg: 'auto' } }}>
+            Start Kite feed
+          </Button>
           {!kite.data?.authenticated && <Typography variant="caption" display="block" color="text.secondary" sx={{ mt: 1 }}>Log in to Kite in Settings first.</Typography>}
         </Box>
-        <Box sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, flexGrow: 1 }}>
+        <Box sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
           <Typography variant="subtitle2" gutterBottom>Replay a dataset as a simulated live feed</Typography>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
-            <TextField size="small" select label="Dataset" value={datasetId} onChange={(e) => setDatasetId(Number(e.target.value))} sx={{ minWidth: 220 }}>
+          <FieldRow>
+            <TextField className="field-full" size="small" select label="Dataset" value={datasetId} onChange={(e) => setDatasetId(Number(e.target.value))} sx={{ minWidth: 220 }}>
               {(datasets.data ?? []).map((d) => <MenuItem key={d.id} value={d.id}>#{d.id} {d.name}{d.is_synthetic ? ' (synthetic)' : ''}</MenuItem>)}
             </TextField>
             <TextField size="small" type="date" label="From" InputLabelProps={{ shrink: true }} value={start} onChange={(e) => setStart(e.target.value)} />
             <TextField size="small" type="date" label="To" InputLabelProps={{ shrink: true }} value={end} onChange={(e) => setEnd(e.target.value)} />
             <TextField size="small" type="number" label="Speed (×)" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} sx={{ width: 110 }} />
             <Button variant="outlined" disabled={datasetId === '' || startReplay.isPending} onClick={() => startReplay.mutate()}>Start replay</Button>
-          </Stack>
+          </FieldRow>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Button color="error" variant="outlined" disabled={!feed.source || feed.status === 'DISCONNECTED'} onClick={() => stop.mutate()}>Stop feed</Button>
+          <Button color="error" variant="outlined" disabled={!feed.source || feed.status === 'DISCONNECTED'} onClick={() => stop.mutate()} sx={{ width: { xs: '100%', lg: 'auto' } }}>
+            Stop feed
+          </Button>
         </Box>
-      </Stack>
+      </Box>
       <Typography variant="subtitle2" gutterBottom>Subscribed instruments</Typography>
       <DataTable
         rows={subs}
@@ -101,13 +105,13 @@ function FeedPanel({ feed }: { feed: FeedStatus }) {
         empty="No subscriptions"
         emptyHint="Paper sessions subscribe to their underlying and selected contracts automatically."
         columns={[
-          { key: 'k', label: 'Instrument', render: ([k]) => k },
+          { key: 'k', label: 'Instrument', mobile: 'title', render: ([k]) => k },
           { key: 'ltp', label: 'LTP', align: 'right', render: ([, q]) => number(q.ltp) },
           { key: 'bid', label: 'Bid', align: 'right', render: ([, q]) => number(q.bid) },
           { key: 'ask', label: 'Ask', align: 'right', render: ([, q]) => number(q.ask) },
           { key: 'ts', label: 'Last update (IST)', render: ([, q]) => dateTime(q.ts) },
           { key: 'age', label: 'Age', align: 'right', render: ([, q]) => (q.age_seconds == null ? '—' : `${number(q.age_seconds)}s`) },
-          { key: 'stale', label: 'Freshness', render: ([, q]) => <Chip size="small" color={q.stale ? 'warning' : 'success'} label={q.stale ? 'stale' : 'fresh'} /> },
+          { key: 'stale', label: 'Freshness', mobile: 'badge', render: ([, q]) => <Chip size="small" color={q.stale ? 'warning' : 'success'} label={q.stale ? 'stale' : 'fresh'} /> },
           { key: 'ticks', label: 'Ticks', align: 'right', render: ([, q]) => q.ticks },
           { key: 'gaps', label: 'Gaps', align: 'right', render: ([, q]) => q.gaps },
         ]}
@@ -125,10 +129,11 @@ function ChartPanel() {
     ? { instrument_key: key, interval_seconds: interval, source: 'LIVE', limit: 1000 }
     : { instrument_key: key, interval_seconds: interval, dataset_id: Number(source), limit: 1000 };
   const candles = useQuery({ queryKey: ['candles', params], queryFn: () => api.candles(params), refetchInterval: source === 'LIVE' ? 15000 : false });
+  const narrow = useNarrow();
   return (
     <Section title="Candles">
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
-        <TextField size="small" label="Instrument (EXCHANGE:SYMBOL)" value={key} onChange={(e) => setKey(e.target.value)} sx={{ minWidth: 260 }} />
+      <FieldRow sx={{ mb: 2 }}>
+        <TextField className="field-full" size="small" label="Instrument (EXCHANGE:SYMBOL)" value={key} onChange={(e) => setKey(e.target.value)} sx={{ minWidth: 260 }} />
         <TextField size="small" select label="Interval" value={interval} onChange={(e) => setBarInterval(Number(e.target.value))}>
           {[1, 60, 180, 300, 900].map((i) => <MenuItem key={i} value={i}>{i < 60 ? `${i}s` : `${i / 60}m`}</MenuItem>)}
         </TextField>
@@ -136,8 +141,8 @@ function ChartPanel() {
           <MenuItem value="LIVE">Captured live data</MenuItem>
           {(datasets.data ?? []).map((d) => <MenuItem key={d.id} value={String(d.id)}>Dataset #{d.id} {d.name}</MenuItem>)}
         </TextField>
-      </Stack>
-      <QueryView query={candles}>{(d) => <CandleChart candles={d.items} />}</QueryView>
+      </FieldRow>
+      <QueryView query={candles}>{(d) => <CandleChart candles={d.items} height={narrow ? 280 : 360} />}</QueryView>
       <Typography variant="caption" color="text.secondary">Grey candles are incomplete (feed gap, partial observation or missing source bars) and are never used for signals.</Typography>
     </Section>
   );
@@ -153,11 +158,11 @@ function DatasetsPanel() {
     <Section
       title="Historical datasets"
       actions={
-        <Stack direction="row" spacing={1}>
+        <>
           <Button variant="contained" size="small" onClick={() => setDialog('import')}>Import CSV</Button>
           <Button variant="outlined" size="small" onClick={() => setDialog('kite')}>Download from Kite</Button>
           <Button variant="outlined" size="small" onClick={() => setDialog('capture')}>From captured data</Button>
-        </Stack>
+        </>
       }
     >
       {remove.isError && <Alert severity="error" sx={{ mb: 2 }}>{(remove.error as Error).message}</Alert>}
@@ -171,16 +176,16 @@ function DatasetsPanel() {
             onRowClick={setDetail}
             columns={[
               { key: 'id', label: 'ID', render: (d) => `#${d.id}` },
-              { key: 'name', label: 'Name', render: (d) => d.name },
-              { key: 'source', label: 'Source', render: (d) => <Stack direction="row" spacing={0.5}><span>{humanize(d.source)}</span>{d.is_synthetic && <Chip size="small" color="warning" label="SYNTHETIC" />}</Stack> },
+              { key: 'name', label: 'Name', mobile: 'title', render: (d) => d.name },
+              { key: 'source', label: 'Source', render: (d) => <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap><span>{humanize(d.source)}</span>{d.is_synthetic && <Chip size="small" color="warning" label="SYNTHETIC" />}</Stack> },
               { key: 'interval', label: 'Granularity', render: (d) => (d.interval_seconds < 60 ? `${d.interval_seconds}s` : `${d.interval_seconds / 60}m`) },
-              { key: 'range', label: 'Range (IST)', render: (d) => `${dateTime(d.start_time)} → ${dateTime(d.end_time)}` },
+              { key: 'range', label: 'Range (IST)', mobile: 'full', render: (d) => `${dateTime(d.start_time)} → ${dateTime(d.end_time)}` },
               { key: 'rows', label: 'Bars', align: 'right', render: (d) => d.row_count.toLocaleString('en-IN') },
               { key: 'quality', label: 'Quality', render: (d) => {
                 const q = (d.quality_summary ?? {}) as Record<string, number>;
                 return `${q.rejected_rows ?? 0} rejected · ${q.missing_intervals ?? q.incomplete_bars ?? 0} missing`;
               } },
-              { key: 'status', label: 'Status', render: (d) => <StatusChip status={d.status} /> },
+              { key: 'status', label: 'Status', mobile: 'badge', render: (d) => <StatusChip status={d.status} /> },
               { key: 'del', label: '', render: (d) => <Button size="small" color="error" onClick={(e) => { e.stopPropagation(); if (confirm(`Delete dataset #${d.id}?`)) remove.mutate(d.id); }}>Delete</Button> },
             ]}
           />
@@ -267,7 +272,7 @@ function KiteFetchDialog({ open, onClose }: { open: boolean; onClose: () => void
           <TextField size="small" select label="Underlying" value={form.underlying} onChange={(e) => set('underlying', e.target.value)}>
             {['NIFTY', 'BANKNIFTY', 'FINNIFTY', 'SENSEX'].map((u) => <MenuItem key={u} value={u}>{u}</MenuItem>)}
           </TextField>
-          <Stack direction="row" spacing={1}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2, sm: 1 }}>
             <TextField size="small" type="date" label="From" InputLabelProps={{ shrink: true }} value={form.from_date} onChange={(e) => set('from_date', e.target.value)} fullWidth />
             <TextField size="small" type="date" label="To" InputLabelProps={{ shrink: true }} value={form.to_date} onChange={(e) => set('to_date', e.target.value)} fullWidth />
           </Stack>

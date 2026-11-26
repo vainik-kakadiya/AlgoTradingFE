@@ -59,7 +59,7 @@ function SessionCard({ s }: { s: ActiveSession }) {
   return (
     <Card
       sx={{
-        p: 2.5,
+        p: { xs: 2, md: 2.5 },
         display: 'flex',
         flexDirection: 'column',
         gap: 1.75,
@@ -111,6 +111,7 @@ function SessionCard({ s }: { s: ActiveSession }) {
       <Divider />
       <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0 }}>
+          {s.session.trading_mode === 'LIVE' && <Chip size="small" color="error" label="REAL MONEY" sx={{ fontWeight: 800 }} />}
           <Chip size="small" label={s.session.data_source === 'KITE' ? 'Live Kite' : 'Replay'} variant="outlined" />
           <FreshnessDot s={s} />
         </Stack>
@@ -137,7 +138,7 @@ export function SessionCards({ sessions }: { sessions: ActiveSession[] }) {
             Start a session to see live simulated P&L, positions and signals here.
           </Typography>
           <Button component={RouterLink} to="/paper" variant="contained" endIcon={<ArrowForwardIcon />}>
-            Go to Paper Trading
+            Go to Trading
           </Button>
         </Stack>
       </Card>

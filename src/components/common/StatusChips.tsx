@@ -15,6 +15,7 @@ const STATUS_COLORS: Record<string, ChipProps['color']> = {
   CONNECTING: 'info',
   IMPORTING: 'info',
   ENTRIES_STOPPED: 'warning',
+  STOPPING: 'warning',
   RECONNECTING: 'warning',
   SKIPPED: 'warning',
   PARTIALLY_FILLED: 'warning',

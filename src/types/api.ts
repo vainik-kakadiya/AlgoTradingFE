@@ -123,8 +123,10 @@ export interface KiteStatus {
 }
 
 export interface SystemStatus {
-  execution_mode: 'PAPER_ONLY';
-  real_orders_possible: false;
+  /** LIVE while at least one real-money session is running. */
+  execution_mode: 'PAPER' | 'LIVE';
+  real_orders_possible: boolean;
+  live_sessions?: number;
   server_time: string;
   market_phase: string;
   market_phase_note: string;
@@ -242,6 +244,8 @@ export interface Trade {
   backtest_run_id?: number | null;
   paper_session_id?: number | null;
   scope?: string | null;
+  /** PAPER / LIVE for session trades, BACKTEST for backtest trades. */
+  trading_mode?: 'PAPER' | 'LIVE' | 'BACKTEST' | null;
   strategy_name?: string | null;
   version_number?: number | null;
 }
@@ -278,8 +282,10 @@ export interface PaperSession {
   id: number;
   strategy_version_id: number;
   name: string;
-  status: 'RUNNING' | 'ENTRIES_STOPPED' | 'STOPPED' | 'FAILED';
+  status: 'RUNNING' | 'ENTRIES_STOPPED' | 'STOPPING' | 'STOPPED' | 'FAILED';
   data_source: 'KITE' | 'REPLAY';
+  /** PAPER = simulated fills; LIVE = real orders on Zerodha. Fixed when the session starts. */
+  trading_mode: TradingMode;
   initial_capital: number;
   config_hash: string;
   entries_enabled: boolean;
@@ -298,7 +304,10 @@ export interface PaperSession {
   version_number: number | null;
 }
 
+export type TradingMode = 'PAPER' | 'LIVE';
+
 export interface LiveSummary {
+  trading_mode?: TradingMode;
   cash: number;
   realized_pnl: number;
   unrealized_pnl: number;
@@ -431,7 +440,8 @@ export interface Settings {
   capture_ticks: boolean;
   capture_second_bars: boolean;
   feed_stale_seconds: number;
-  execution_mode: 'PAPER_ONLY';
+  execution_mode: string;
+  live: { max_lots: number; product: string; limit_buffer_pct: number; stop_limit_buffer_pct: number; entry_timeout_seconds: number; exit_reprice_seconds: number };
   kite: KiteStatus;
   kite_redirect_url: string;
   defaults: { costs: CostConfig; execution: ExecutionConfig };

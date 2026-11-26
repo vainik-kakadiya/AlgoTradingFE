@@ -33,19 +33,21 @@ export default function SettingsPage() {
             </Alert>
             <Section title="Zerodha Kite Connect (market data)">
               <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'center' }}>
-                <Stack direction="row" spacing={1}>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                   <Chip size="small" label={s.kite_api_key_configured ? 'API key configured' : 'API key missing'} color={s.kite_api_key_configured ? 'success' : 'warning'} />
                   <Chip size="small" label={s.kite_api_secret_configured ? 'API secret configured' : 'API secret missing'} color={s.kite_api_secret_configured ? 'success' : 'warning'} />
                   <Chip size="small" label={s.kite.authenticated ? `Logged in${s.kite.user_id ? ` as ${s.kite.user_id}` : ''} (${dateOnly(s.kite.token_date)})` : 'Not logged in today'}
                     color={s.kite.authenticated ? 'success' : 'default'} />
                 </Stack>
-                <Box sx={{ flexGrow: 1 }} />
-                <Button variant="contained" disabled={!s.kite.configured || login.isPending} onClick={() => login.mutate()}>Log in to Kite</Button>
-                <Button variant="outlined" disabled={!s.kite.authenticated} onClick={() => logout.mutate()}>Log out</Button>
+                <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'block' } }} />
+                <Stack direction="row" spacing={1} sx={{ '& > *': { flex: { xs: 1, md: 'none' } } }}>
+                  <Button variant="contained" disabled={!s.kite.configured || login.isPending} onClick={() => login.mutate()}>Log in to Kite</Button>
+                  <Button variant="outlined" disabled={!s.kite.authenticated} onClick={() => logout.mutate()}>Log out</Button>
+                </Stack>
               </Stack>
               {login.isError && <Alert severity="error" sx={{ mt: 2 }}>{(login.error as Error).message}</Alert>}
               <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                Set the redirect URL of your Kite Connect app to <code>{s.kite_redirect_url}</code>. Access tokens expire daily and are stored only by the backend.
+                Set the redirect URL of your Kite Connect app to <code style={{ overflowWrap: 'anywhere' }}>{s.kite_redirect_url}</code>. Access tokens expire daily and are stored only by the backend.
               </Typography>
             </Section>
             <Section title="Backend configuration">
@@ -61,10 +63,13 @@ export default function SettingsPage() {
                   ['Execution mode', s.execution_mode],
                 ]}
                 rowKey={([k]) => k}
-                columns={[{ key: 'k', label: 'Setting', render: ([k]) => k }, { key: 'v', label: 'Value', render: ([, v]) => v }]}
+                columns={[
+                  { key: 'k', label: 'Setting', render: ([k]) => k },
+                  { key: 'v', label: 'Value', render: ([, v]) => <Box component="span" sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{v}</Box> },
+                ]}
               />
             </Section>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
               <Section title="Default transaction costs"><JsonBlock value={s.defaults.costs} /></Section>
               <Section title="Default execution model"><JsonBlock value={s.defaults.execution} /></Section>
             </Box>

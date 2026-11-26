@@ -18,7 +18,8 @@ import type { EquityPoint } from '../../types/api';
 import { dateOnly, dateTime, millis, money, number } from '../../utils/format';
 import { EmptyState } from '../common/Layout';
 
-const compact = (v: number) => new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+// Two decimals so nearby ticks stay distinct (e.g. 1.99L / 2.01L rather than 2L / 2L).
+const compact = (v: number) => new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 2 }).format(v);
 
 export function EquityChart({ points, baseline, height = 280 }: { points: EquityPoint[]; baseline?: number | null; height?: number }) {
   const theme = useTheme();

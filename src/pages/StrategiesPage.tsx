@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Dialog, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import { Alert, Button, Dialog, DialogContent, DialogTitle, IconButton, MenuItem, Stack, TextField, useMediaQuery, useTheme } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import AddIcon from '@mui/icons-material/Add';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../services/api';
@@ -32,13 +33,13 @@ export default function StrategiesPage() {
               emptyHint="Create one from the NIFTY 3-Minute Momentum template."
               onRowClick={(s) => navigate(`/strategies/${s.id}`)}
               columns={[
-                { key: 'name', label: 'Name', render: (s) => s.name },
+                { key: 'name', label: 'Name', mobile: 'title', render: (s) => s.name },
                 { key: 'key', label: 'Key', render: (s) => s.strategy_key },
                 { key: 'type', label: 'Type', render: (s) => String(s.latest_version?.config_json.strategy_type ?? '—') },
                 { key: 'underlying', label: 'Underlying', render: (s) => String(s.latest_version?.config_json.underlying ?? '—') },
                 { key: 'tf', label: 'Interval', render: (s) => timeframe(s.latest_version?.config_json.timeframe_seconds) },
                 { key: 'version', label: 'Latest version', render: (s) => `v${s.latest_version?.version_number ?? '?'} of ${s.version_count}` },
-                { key: 'enabled', label: 'Status', render: (s) => <StatusChip status={s.is_enabled ? 'ENABLED' : 'DISABLED'} /> },
+                { key: 'enabled', label: 'Status', mobile: 'badge', render: (s) => <StatusChip status={s.is_enabled ? 'ENABLED' : 'DISABLED'} /> },
                 { key: 'updated', label: 'Updated (IST)', render: (s) => dateTime(s.latest_version?.created_at ?? s.updated_at) },
               ]}
             />
@@ -52,6 +53,8 @@ export default function StrategiesPage() {
 
 function CreateStrategyDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: number) => void }) {
   const queryClient = useQueryClient();
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const templates = useQuery({ queryKey: ['strategy-templates'], queryFn: api.strategyTemplates, enabled: open });
   const [template, setTemplate] = useState('nifty_momentum');
   const [name, setName] = useState('NIFTY 3-Minute Momentum');
@@ -69,11 +72,16 @@ function CreateStrategyDialog({ open, onClose, onCreated }: { open: boolean; onC
   const validation = apiError?.code === 'INVALID_STRATEGY_CONFIG' ? (apiError.details as Parameters<typeof ValidationPanel>[0]['result']) : null;
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle>New strategy</DialogTitle>
+    <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth fullScreen={phone}>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+        New strategy
+        <IconButton onClick={onClose} aria-label="Close" edge="end">
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
       <DialogContent>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ mt: 1, mb: 2 }}>
-          <TextField size="small" select label="Template" value={template} onChange={(e) => setTemplate(e.target.value)} sx={{ minWidth: 240 }}>
+          <TextField size="small" select label="Template" value={template} onChange={(e) => setTemplate(e.target.value)} sx={{ minWidth: { md: 240 } }}>
             <MenuItem value="nifty_momentum">NIFTY 3-Minute Momentum</MenuItem>
             <MenuItem value="rule_based">Rule-based (EMA cross example)</MenuItem>
           </TextField>

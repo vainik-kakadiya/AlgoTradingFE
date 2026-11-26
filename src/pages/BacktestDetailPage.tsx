@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link as RouterLink, useParams } from 'react-router-dom';
 import { Alert, AlertTitle, Box, Button, Chip, LinearProgress, Link, Stack, Tab, Tabs, Typography } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -69,7 +69,7 @@ function BacktestView({ run }: { run: BacktestDetail }) {
         </StatGrid>
       )}
       {done && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' }, gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }, gap: 2 }}>
           <Section title="Equity curve (mark-to-market)">
             <QueryView query={equity}>{(pts) => <EquityChart points={pts} baseline={run.initial_capital} />}</QueryView>
             <Typography variant="subtitle2" sx={{ mt: 1 }}>Drawdown</Typography>
@@ -93,7 +93,7 @@ function BacktestView({ run }: { run: BacktestDetail }) {
       )}
       {done && (
         <Section>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 1 }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 1 }}>
             <Tab label={`Trades (${m?.total_trades ?? 0})`} />
             <Tab label="Signals" />
             <Tab label="Assumptions & configuration" />
@@ -102,7 +102,7 @@ function BacktestView({ run }: { run: BacktestDetail }) {
           {tab === 0 && <QueryView query={trades}>{(t) => <TradesTable trades={t} />}</QueryView>}
           {tab === 1 && <QueryView query={signals}>{(s) => <SignalsTable signals={s} pageSize={50} />}</QueryView>}
           {tab === 2 && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
               <Box>
                 <Typography variant="subtitle2">Execution assumptions</Typography>
                 <Box component="ul" sx={{ mt: 0.5, pl: 2.5 }}>{report?.execution_assumptions.map((a, i) => <li key={i}><Typography variant="body2">{a}</Typography></li>)}</Box>
@@ -130,7 +130,7 @@ function BacktestView({ run }: { run: BacktestDetail }) {
         </Section>
       )}
       <Typography variant="caption" color="text.secondary">
-        Simulated historical results. A profitable backtest does not guarantee future performance. <Link href="/analytics">Compare in Analytics</Link>
+        Simulated historical results. A profitable backtest does not guarantee future performance. <Link component={RouterLink} to="/analytics">Compare in Analytics</Link>
       </Typography>
     </>
   );

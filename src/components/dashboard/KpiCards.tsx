@@ -33,7 +33,7 @@ export function HeroKpi({
         height: '100%',
         position: 'relative',
         overflow: 'hidden',
-        p: 2.5,
+        p: { xs: 2, md: 2.5 },
         transition: 'border-color .2s, box-shadow .2s',
         '&:hover': { borderColor: alpha(color, 0.5), boxShadow: `0 6px 24px ${alpha(color, 0.12)}` },
         '&::before': { content: '""', position: 'absolute', inset: '0 0 auto 0', height: 3, bgcolor: color },
@@ -134,7 +134,7 @@ export function StatStrip({ items }: { items: { label: string; value: ReactNode;
         }}
       >
         {items.map((it) => (
-          <Box key={it.label} sx={{ px: 2.5, py: 2, minWidth: 0 }}>
+          <Box key={it.label} sx={{ px: { xs: 1.75, md: 2.5 }, py: { xs: 1.5, md: 2 }, minWidth: 0 }}>
             <Stack direction="row" spacing={0.75} alignItems="center" sx={{ color: 'text.secondary', mb: 0.5, '& svg': { fontSize: 16 } }}>
               {it.icon}
               <Typography variant="caption" sx={{ textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: 600 }} noWrap>
@@ -160,7 +160,7 @@ export function StatStrip({ items }: { items: { label: string; value: ReactNode;
 export function Panel({ title, subtitle, actions, children, noPadding }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; noPadding?: boolean }) {
   return (
     <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1} sx={{ px: 2.5, pt: 2, pb: noPadding ? 1 : 1.5 }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" flexWrap="wrap" useFlexGap spacing={1} sx={{ px: { xs: 2, md: 2.5 }, pt: 2, pb: noPadding ? 1 : 1.5 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="subtitle1" fontWeight={700}>
             {title}
@@ -173,7 +173,7 @@ export function Panel({ title, subtitle, actions, children, noPadding }: { title
         </Box>
         {actions}
       </Stack>
-      <Box sx={{ flex: 1, minHeight: 0, ...(noPadding ? {} : { px: 2.5, pb: 2 }) }}>{children}</Box>
+      <Box sx={{ flex: 1, minHeight: 0, ...(noPadding ? {} : { px: { xs: 1.5, md: 2.5 }, pb: 2 }) }}>{children}</Box>
     </Card>
   );
 }

@@ -5,7 +5,8 @@ import { DataGrid, type GridColDef, type GridValidRowModel } from '@mui/x-data-g
 import InboxIcon from '@mui/icons-material/Inbox';
 import type { DashboardData, PaperOrder, PaperPosition, SignalRecord, SystemEvent } from '../../types/api';
 import { dateTime, humanize, millis, number } from '../../utils/format';
-import { JsonBlock, Pnl } from '../common/Layout';
+import { JsonBlock, Pnl, useNarrow } from '../common/Layout';
+import { EventsTable, OrdersTable, PositionsTable, SignalsTable } from '../common/RecordTables';
 import { SeverityChip, StatusChip } from '../common/StatusChips';
 
 const ts = (field: string, headerName: string): GridColDef => ({
@@ -151,19 +152,23 @@ type Detail = { title: string; value: unknown } | null;
 export function ActivityPanel({ data }: { data: DashboardData }) {
   const [tab, setTab] = useState(0);
   const [detail, setDetail] = useState<Detail>(null);
+  // Phones and tablets get the card lists; the wide data grids are for desktop.
+  const narrow = useNarrow();
 
   const tabs: { label: string; count: number; tone?: 'error'; link: { to: string; text: string }; content: ReactNode }[] = [
     {
       label: 'Open positions',
       count: data.open_positions.length,
-      link: { to: '/paper', text: 'Paper Trading' },
-      content: <Grid rows={data.open_positions} columns={positionCols} empty="No open simulated positions" />,
+      link: { to: '/paper', text: 'Trading' },
+      content: narrow ? <PositionsTable positions={data.open_positions} /> : <Grid rows={data.open_positions} columns={positionCols} empty="No open simulated positions" />,
     },
     {
       label: 'Signals',
       count: data.recent_signals.length,
-      link: { to: '/paper', text: 'Paper Trading' },
-      content: (
+      link: { to: '/paper', text: 'Trading' },
+      content: narrow ? (
+        <SignalsTable signals={data.recent_signals} />
+      ) : (
         <Grid
           rows={data.recent_signals}
           columns={signalCols}
@@ -176,26 +181,34 @@ export function ActivityPanel({ data }: { data: DashboardData }) {
       label: 'Orders',
       count: data.recent_orders.length,
       link: { to: '/trades', text: 'Trade History' },
-      content: <Grid rows={data.recent_orders} columns={orderCols} empty="No simulated orders" onRowClick={(o) => setDetail({ title: `Order ${o.client_order_id}`, value: o })} />,
+      content: narrow ? (
+        <OrdersTable orders={data.recent_orders} />
+      ) : (
+        <Grid rows={data.recent_orders} columns={orderCols} empty="No simulated orders" onRowClick={(o) => setDetail({ title: `Order ${o.client_order_id}`, value: o })} />
+      ),
     },
     {
       label: 'Alerts',
       count: data.recent_alerts.length,
       tone: 'error',
       link: { to: '/logs', text: 'All logs' },
-      content: <Grid rows={data.recent_alerts} columns={alertCols} empty="No warnings or errors" onRowClick={(e) => setDetail({ title: e.event_type, value: e })} />,
+      content: narrow ? (
+        <EventsTable events={data.recent_alerts} />
+      ) : (
+        <Grid rows={data.recent_alerts} columns={alertCols} empty="No warnings or errors" onRowClick={(e) => setDetail({ title: e.event_type, value: e })} />
+      ),
     },
   ];
   const current = tabs[tab];
 
   return (
     <Card sx={{ mb: 2 }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} sx={{ px: 2.5, pt: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-        <Box>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} sx={{ px: { xs: 1.5, sm: 2.5 }, pt: 1.5, borderBottom: 1, borderColor: 'divider' }}>
+        <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
           <Typography variant="subtitle1" fontWeight={700}>
             Recent activity
           </Typography>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ minHeight: 40, '& .MuiTab-root': { minHeight: 40, textTransform: 'none', fontWeight: 600, px: 1.5 } }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={{ minHeight: 40, '& .MuiTab-root': { minHeight: 40, textTransform: 'none', fontWeight: 600, px: 1.5 } }}>
             {tabs.map((t) => (
               <Tab key={t.label} label={<TabLabel label={t.label} count={t.count} tone={t.tone} />} />
             ))}
@@ -205,7 +218,9 @@ export function ActivityPanel({ data }: { data: DashboardData }) {
           {current.link.text} →
         </Button>
       </Stack>
-      <Box role="tabpanel">{current.content}</Box>
+      <Box role="tabpanel" sx={narrow ? { p: 1.5 } : undefined}>
+        {current.content}
+      </Box>
       <Dialog open={Boolean(detail)} onClose={() => setDetail(null)} maxWidth="md" fullWidth>
         <DialogTitle>{detail?.title}</DialogTitle>
         <DialogContent>{detail && <JsonBlock value={detail.value} maxHeight={520} />}</DialogContent>

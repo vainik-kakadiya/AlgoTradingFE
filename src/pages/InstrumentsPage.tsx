@@ -4,7 +4,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/api';
 import { dateOnly, number } from '../utils/format';
-import { PageHeader, QueryView, Section } from '../components/common/Layout';
+import { FilterBar, PageHeader, QueryView, Section } from '../components/common/Layout';
 import DataTable from '../components/common/DataTable';
 
 const PAGE = 100;
@@ -45,8 +45,9 @@ export default function InstrumentsPage() {
       {refresh.data && <Alert severity="success" sx={{ mb: 2 }}>Stored {refresh.data.stored} contracts in snapshot {refresh.data.source_ref}.</Alert>}
 
       <Section>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
-          <TextField size="small" select label="Source" value={datasetId} onChange={(e) => { setDatasetId(e.target.value === '' ? '' : Number(e.target.value)); setPage(0); setExpiry(''); }} sx={{ minWidth: 220 }}>
+        <Box sx={{ mb: 2 }}>
+          <FilterBar active={[type, expiry, q, datasetId === '' ? '' : 'x', underlying === 'NIFTY' ? '' : 'x'].filter(Boolean).length}>
+          <TextField className="field-full" size="small" select label="Source" value={datasetId} onChange={(e) => { setDatasetId(e.target.value === '' ? '' : Number(e.target.value)); setPage(0); setExpiry(''); }} sx={{ minWidth: 220 }}>
             <MenuItem value="">Latest Kite snapshot</MenuItem>
             {(datasets.data ?? []).map((d) => <MenuItem key={d.id} value={d.id}>Dataset #{d.id} · {d.name}</MenuItem>)}
           </TextField>
@@ -63,11 +64,13 @@ export default function InstrumentsPage() {
             {(expiries.data?.expiries ?? []).map((x) => <MenuItem key={x.expiry} value={x.expiry}>{dateOnly(x.expiry)}</MenuItem>)}
           </TextField>
           <TextField size="small" label="Search symbol" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
-        </Stack>
+          </FilterBar>
+        </Box>
         {expiries.data && expiries.data.expiries.length > 0 && (
           <Box sx={{ mb: 2 }}>
             <Typography variant="caption" color="text.secondary">Listed expiries</Typography>
-            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
+            {/* One swipeable row on phones instead of a tall block of chips. */}
+            <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.5, flexWrap: { xs: 'nowrap', md: 'wrap' }, overflowX: { xs: 'auto', md: 'visible' }, pb: { xs: 0.5, md: 0 }, mx: { xs: -0.5, md: 0 }, px: { xs: 0.5, md: 0 } }}>
               {expiries.data.expiries.slice(0, 16).map((x) => (
                 <Chip key={x.expiry} size="small" variant={expiry === x.expiry ? 'filled' : 'outlined'} onClick={() => setExpiry(x.expiry)}
                   label={`${dateOnly(x.expiry)} · ${Object.entries(x.counts).map(([k, v]) => `${v} ${k}`).join(', ')}`} />
@@ -85,16 +88,16 @@ export default function InstrumentsPage() {
                 empty="No instruments match"
                 emptyHint={datasetId === '' ? 'Refresh the Kite instrument master or choose an imported dataset.' : undefined}
                 columns={[
-                  { key: 'symbol', label: 'Trading symbol', render: (i) => i.tradingsymbol },
+                  { key: 'symbol', label: 'Trading symbol', mobile: 'title', render: (i) => i.tradingsymbol },
                   { key: 'exchange', label: 'Exchange', render: (i) => `${i.exchange}${i.segment ? ` / ${i.segment}` : ''}` },
-                  { key: 'type', label: 'Type', render: (i) => i.instrument_type },
+                  { key: 'type', label: 'Type', mobile: 'badge', render: (i) => i.instrument_type },
                   { key: 'underlying', label: 'Underlying', render: (i) => i.underlying ?? '—' },
                   { key: 'strike', label: 'Strike', align: 'right', render: (i) => number(i.strike, 0) },
                   { key: 'expiry', label: 'Expiry', render: (i) => dateOnly(i.expiry) },
                   { key: 'lot', label: 'Lot', align: 'right', render: (i) => i.lot_size },
                   { key: 'tick', label: 'Tick', align: 'right', render: (i) => i.tick_size },
-                  { key: 'token', label: 'Token', render: (i) => i.instrument_token ?? '—' },
-                  { key: 'snapshot', label: 'Snapshot', render: (i) => i.source_ref },
+                  { key: 'token', label: 'Token', mobile: 'hide', render: (i) => i.instrument_token ?? '—' },
+                  { key: 'snapshot', label: 'Snapshot', mobile: 'hide', render: (i) => i.source_ref },
                 ]}
               />
               <TablePagination component="div" count={data.total} page={page} rowsPerPage={PAGE} rowsPerPageOptions={[PAGE]} onPageChange={(_, p) => setPage(p)} />

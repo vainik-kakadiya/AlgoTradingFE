@@ -26,6 +26,7 @@ import type {
   SystemEvent,
   SystemStatus,
   Trade,
+  TradingMode,
   ValidationResult,
 } from '../types/api';
 
@@ -187,6 +188,9 @@ export const api = {
     dataset_id?: number;
     costs: CostConfig;
     execution: ExecutionConfig;
+    trading_mode?: TradingMode;
+    /** Required (true) for LIVE: real orders are placed on Zerodha. */
+    confirm_live?: boolean;
   }) => post<PaperSession>('/api/paper-sessions', body),
   stopEntries: (id: number) => post<PaperSession>(`/api/paper-sessions/${id}/stop-entries`),
   stopSession: (id: number, reason?: string) => post<PaperSession>(`/api/paper-sessions/${id}/stop`, { reason }),

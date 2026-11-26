@@ -4,7 +4,7 @@ import { Alert, Box, Button, LinearProgress, MenuItem, Stack, TextField, Typogra
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/api';
 import { dateTime, money, pct } from '../utils/format';
-import { PageHeader, Pnl, QueryView, Section } from '../components/common/Layout';
+import { FieldRow, PageHeader, Pnl, QueryView, Section } from '../components/common/Layout';
 import DataTable from '../components/common/DataTable';
 import { StatusChip } from '../components/common/StatusChips';
 import AssumptionsForm from '../components/backtests/AssumptionsForm';
@@ -37,7 +37,7 @@ export default function BacktestsPage() {
               onRowClick={(r) => navigate(`/backtests/${r.id}`)}
               columns={[
                 { key: 'id', label: 'ID', render: (r) => `#${r.id}` },
-                { key: 'strategy', label: 'Strategy', render: (r) => `${r.strategy_name} v${r.version_number}` },
+                { key: 'strategy', label: 'Strategy', mobile: 'title', render: (r) => `${r.strategy_name} v${r.version_number}` },
                 { key: 'dataset', label: 'Dataset', render: (r) => r.dataset_name },
                 { key: 'status', label: 'Status', render: (r) => (
                   <Box sx={{ minWidth: 110 }}>
@@ -46,7 +46,7 @@ export default function BacktestsPage() {
                   </Box>
                 ) },
                 { key: 'trades', label: 'Trades', align: 'right', render: (r) => r.total_trades ?? '—' },
-                { key: 'net', label: 'Net P&L', align: 'right', render: (r) => <Pnl value={r.net_pnl} bold /> },
+                { key: 'net', label: 'Net P&L', align: 'right', mobile: 'badge', render: (r) => <Pnl value={r.net_pnl} bold /> },
                 { key: 'ret', label: 'Return', align: 'right', render: (r) => pct(r.return_pct) },
                 { key: 'win', label: 'Win rate', align: 'right', render: (r) => pct(r.win_rate) },
                 { key: 'dd', label: 'Max DD', align: 'right', render: (r) => money(r.max_drawdown) },
@@ -85,8 +85,8 @@ function NewBacktestForm({ initialVersion, onCreated }: { initialVersion?: numbe
     <Section title="New backtest">
       <Stack spacing={2}>
         <VersionPicker versionId={versionId} onChange={setVersionId} initialVersionId={initialVersion} />
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
-          <TextField size="small" select label="Historical dataset" value={datasetId} onChange={(e) => setDatasetId(Number(e.target.value))} sx={{ minWidth: 280 }}>
+        <FieldRow>
+          <TextField className="field-full" size="small" select label="Historical dataset" value={datasetId} onChange={(e) => setDatasetId(Number(e.target.value))} sx={{ minWidth: 280 }}>
             {(datasets.data ?? []).filter((d) => d.status === 'READY').map((d) => (
               <MenuItem key={d.id} value={d.id}>#{d.id} {d.name} · {d.interval_seconds < 60 ? `${d.interval_seconds}s` : `${d.interval_seconds / 60}m`}{d.is_synthetic ? ' · SYNTHETIC' : ''}</MenuItem>
             ))}
@@ -95,7 +95,7 @@ function NewBacktestForm({ initialVersion, onCreated }: { initialVersion?: numbe
           <TextField size="small" type="date" label="To (optional)" InputLabelProps={{ shrink: true }} value={end} onChange={(e) => setEnd(e.target.value)} />
           <TextField size="small" type="number" label="Initial capital (₹)" value={capital} onChange={(e) => setCapital(Number(e.target.value))} />
           <TextField size="small" label="Run name (optional)" value={name} onChange={(e) => setName(e.target.value)} />
-        </Stack>
+        </FieldRow>
         {dataset?.is_synthetic && <Alert severity="warning">This dataset is synthetic. Its results do not describe real market behaviour.</Alert>}
         {dataset && (
           <Typography variant="caption" color="text.secondary">
@@ -106,7 +106,9 @@ function NewBacktestForm({ initialVersion, onCreated }: { initialVersion?: numbe
         {costs && execution && <Box><AssumptionsForm costs={costs} execution={execution} onCosts={setCosts} onExecution={setExecution} /></Box>}
         {create.isError && <Alert severity="error">{(create.error as Error).message}</Alert>}
         <Box>
-          <Button variant="contained" disabled={versionId === '' || datasetId === '' || !costs || create.isPending} onClick={() => create.mutate()}>Run backtest</Button>
+          <Button variant="contained" disabled={versionId === '' || datasetId === '' || !costs || create.isPending} onClick={() => create.mutate()} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+            Run backtest
+          </Button>
         </Box>
       </Stack>
     </Section>

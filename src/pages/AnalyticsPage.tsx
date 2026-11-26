@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Alert, Box, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Box, MenuItem, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../services/api';
 import type { AnalyticsSummary, GroupMetrics } from '../types/api';
 import { money, pct, pnlColor, profitFactor, signedMoney } from '../utils/format';
-import { EmptyState, PageHeader, Pnl, QueryView, Section, StatCard, StatGrid } from '../components/common/Layout';
+import { EmptyState, FilterBar, PageHeader, Pnl, QueryView, Section, StatCard, StatGrid } from '../components/common/Layout';
 import DataTable from '../components/common/DataTable';
 import { DistributionChart, DrawdownChart, EquityChart, GroupBarChart, PnlBarChart } from '../components/charts/Charts';
 
@@ -32,24 +32,28 @@ export default function AnalyticsPage() {
     <>
       <PageHeader title="Analytics" subtitle="Performance computed by the backend from persisted trades and equity snapshots. Historical (backtest) and paper results are always kept separate." />
       <Section dense>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} useFlexGap flexWrap="wrap">
-          <ToggleButtonGroup size="small" exclusive value={scope} onChange={(_, v) => { if (v) { setScope(v); setRunId(''); } }}>
-            <ToggleButton value="backtest">Historical backtests</ToggleButton>
-            <ToggleButton value="paper">Paper trading</ToggleButton>
-          </ToggleButtonGroup>
-          <TextField size="small" select label={scope === 'backtest' ? 'Backtest run' : 'Paper session'} value={runId} onChange={(e) => setRunId(e.target.value)} sx={{ minWidth: 260 }}>
+        <FilterBar
+          active={[runId, strategyId, start, end].filter(Boolean).length}
+          leading={
+            <ToggleButtonGroup size="small" exclusive value={scope} onChange={(_, v) => { if (v) { setScope(v); setRunId(''); } }}>
+              <ToggleButton value="backtest">Historical backtests</ToggleButton>
+              <ToggleButton value="paper">Paper trading</ToggleButton>
+            </ToggleButtonGroup>
+          }
+        >
+          <TextField className="field-full" size="small" select label={scope === 'backtest' ? 'Backtest run' : 'Paper session'} value={runId} onChange={(e) => setRunId(e.target.value)} sx={{ minWidth: 260 }}>
             <MenuItem value="">All {scope === 'backtest' ? 'completed runs' : 'sessions'}</MenuItem>
             {scope === 'backtest'
               ? (runs.data ?? []).map((r) => <MenuItem key={r.id} value={String(r.id)}>#{r.id} {r.strategy_name} v{r.version_number} · {r.dataset_name}</MenuItem>)
               : (sessions.data ?? []).map((s) => <MenuItem key={s.id} value={String(s.id)}>#{s.id} {s.name} ({s.data_source})</MenuItem>)}
           </TextField>
-          <TextField size="small" select label="Strategy" value={strategyId} onChange={(e) => setStrategyId(e.target.value)} sx={{ minWidth: 200 }}>
+          <TextField className="field-full" size="small" select label="Strategy" value={strategyId} onChange={(e) => setStrategyId(e.target.value)} sx={{ minWidth: 200 }}>
             <MenuItem value="">All</MenuItem>
             {(strategies.data ?? []).map((s) => <MenuItem key={s.id} value={String(s.id)}>{s.name}</MenuItem>)}
           </TextField>
           <TextField size="small" type="date" label="From" InputLabelProps={{ shrink: true }} value={start} onChange={(e) => setStart(e.target.value)} />
           <TextField size="small" type="date" label="To" InputLabelProps={{ shrink: true }} value={end} onChange={(e) => setEnd(e.target.value)} />
-        </Stack>
+        </FilterBar>
       </Section>
       <QueryView query={summary}>
         {(s) => (s.metrics.total_trades === 0 ? (
@@ -64,12 +68,12 @@ export default function AnalyticsPage() {
 
 function groupColumns(label: string) {
   return [
-    { key: 'g', label, render: (g: GroupMetrics) => g.group },
+    { key: 'g', label, mobile: 'title' as const, render: (g: GroupMetrics) => g.group },
     { key: 'n', label: 'Trades', align: 'right' as const, render: (g: GroupMetrics) => g.total_trades },
     { key: 'w', label: 'Win rate', align: 'right' as const, render: (g: GroupMetrics) => pct(g.win_rate) },
     { key: 'pf', label: 'Profit factor', align: 'right' as const, render: (g: GroupMetrics) => profitFactor(g.profit_factor, g.profit_factor_state) },
     { key: 'avg', label: 'Avg trade', align: 'right' as const, render: (g: GroupMetrics) => <Pnl value={g.avg_trade} /> },
-    { key: 'net', label: 'Net P&L', align: 'right' as const, render: (g: GroupMetrics) => <Pnl value={g.net_pnl} bold /> },
+    { key: 'net', label: 'Net P&L', align: 'right' as const, mobile: 'badge' as const, render: (g: GroupMetrics) => <Pnl value={g.net_pnl} bold /> },
   ];
 }
 
@@ -89,7 +93,7 @@ function SummaryView({ s, equity }: { s: AnalyticsSummary; equity?: Awaited<Retu
         <StatCard label="Largest win / loss" value={signedMoney(m.largest_win)} sub={signedMoney(m.largest_loss)} />
       </StatGrid>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
         <Section title="Equity curve">
           {equity ? <EquityChart points={equity.points} baseline={equity.initial_capital} /> : null}
           <Typography variant="caption" color="text.secondary">Basis: {equity?.basis}</Typography>
@@ -105,7 +109,7 @@ function SummaryView({ s, equity }: { s: AnalyticsSummary; equity?: Awaited<Retu
       </Box>
       <Section title="By strategy version"><DataTable rows={s.by_strategy_version} rowKey={(g) => g.group} columns={groupColumns('Version')} /></Section>
       <Section title={s.scope === 'paper' ? 'By paper session' : 'By backtest run'}><DataTable rows={s.by_run} rowKey={(g) => g.group} columns={groupColumns('Run')} /></Section>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
         <Section title="By exit reason"><DataTable rows={s.by_exit_reason} rowKey={(g) => g.group} columns={groupColumns('Exit reason')} /></Section>
         <Section title="By expiry"><DataTable rows={s.by_expiry} rowKey={(g) => g.group} columns={groupColumns('Expiry')} /></Section>
       </Box>

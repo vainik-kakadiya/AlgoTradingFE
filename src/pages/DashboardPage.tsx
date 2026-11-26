@@ -15,7 +15,7 @@ import SensorsIcon from '@mui/icons-material/Sensors';
 import { api } from '../services/api';
 import type { DashboardData } from '../types/api';
 import { dateTime, duration, humanize, money, pct, pnlColor, profitFactor, signedMoney, timeOnly } from '../utils/format';
-import { Pnl, QueryView } from '../components/common/Layout';
+import { Pnl, QueryView, useNarrow } from '../components/common/Layout';
 import { FeedChip } from '../components/common/StatusChips';
 import { useLiveStore } from '../store/liveStore';
 import { HeroKpi, Panel, Ring, SplitFooter, StatStrip } from '../components/dashboard/KpiCards';
@@ -42,8 +42,8 @@ function Hero({ data }: { data?: DashboardData }) {
   return (
     <Box
       sx={{
-        mb: 3,
-        p: { xs: 2.5, md: 3 },
+        mb: { xs: 2, md: 3 },
+        p: { xs: 2, md: 3 },
         borderRadius: 3,
         border: 1,
         borderColor: 'divider',
@@ -53,9 +53,9 @@ function Hero({ data }: { data?: DashboardData }) {
       <Stack direction={{ xs: 'column', lg: 'row' }} justifyContent="space-between" alignItems={{ lg: 'flex-end' }} spacing={2}>
         <Box>
           <Typography variant="overline" color="primary" fontWeight={700} sx={{ letterSpacing: 1.2 }}>
-            Paper trading overview
+            Trading overview
           </Typography>
-          <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: -0.5, lineHeight: 1.2 }}>
+          <Typography variant="h4" component="h1" fontWeight={800} sx={{ letterSpacing: -0.5, lineHeight: 1.2, fontSize: { xs: '1.6rem', md: '2.125rem' } }}>
             Dashboard
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -71,7 +71,11 @@ function Hero({ data }: { data?: DashboardData }) {
             useFlexGap
             sx={{ justifyContent: { lg: 'flex-end' }, maxWidth: { lg: 560 }, '& .MuiChip-outlined': { bgcolor: 'background.paper' } }}
           >
-            <Chip label="Mode: PAPER ONLY" color="secondary" size="small" sx={{ fontWeight: 700 }} />
+            {data.system.real_orders_possible ? (
+              <Chip label={`Mode: REAL MONEY (${data.system.live_sessions ?? 1} live)`} color="error" size="small" sx={{ fontWeight: 800 }} />
+            ) : (
+              <Chip label="Mode: PAPER ONLY" color="secondary" size="small" sx={{ fontWeight: 700 }} />
+            )}
             <FeedChip feed={feed} />
             <Chip size="small" variant="outlined" color={PHASE_COLORS[data.system.market_phase] ?? 'default'} label={`Market: ${humanize(data.system.market_phase)}`} />
             <Chip size="small" variant="outlined" label={`Last market update: ${dateTime(feed.last_market_ts)}`} />
@@ -107,7 +111,7 @@ function PerformancePanel({ allTimeNet }: { allTimeNet: number }) {
   const equity = useQuery({ queryKey: ['analytics', 'dashboard', 'equity'], queryFn: () => api.analyticsEquity({ scope: 'paper' }), refetchInterval: 30000 });
   const summary = useQuery({ queryKey: ['analytics', 'dashboard', 'summary'], queryFn: () => api.analyticsSummary({ scope: 'paper' }), enabled: view === 'daily' });
   const active = view === 'equity' ? equity : summary;
-  const height = 290;
+  const height = useNarrow() ? 220 : 290;
 
   let body;
   if (active.isPending) body = <Skeleton variant="rounded" height={height} />;
@@ -179,7 +183,7 @@ function DashboardBody({ data }: { data: DashboardData }) {
         ))}
       </Stack>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 2, mb: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: { xs: 1.5, md: 2 }, mb: 2 }}>
         <HeroKpi
           label="Net simulated P&L (active)"
           icon={<AccountBalanceWalletIcon />}
@@ -228,7 +232,7 @@ function DashboardBody({ data }: { data: DashboardData }) {
         ]}
       />
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 2fr) minmax(300px, 1fr)' }, gap: 2, mb: 3 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(300px, 1fr)' }, gap: { xs: 1.5, md: 2 }, mb: 3 }}>
         <PerformancePanel allTimeNet={all.net_pnl} />
         <Panel title="Trade outcomes" subtitle="All closed paper trades">
           <OutcomeBreakdown metrics={all} />
